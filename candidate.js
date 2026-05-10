@@ -1,0 +1,55 @@
+blockExportShortcuts();
+
+function requiredWarnings(data){
+  const warnings = [];
+  if(!data.ooc_name || !data.discord_username || !data.real_age || !data.occupation || !data.activity_time) {
+    warnings.push("Nu ai completat toate datele OOC importante.");
+  }
+  if(!data.ic_name || !data.ic_age || !data.game_id || !data.cnp_ic || !data.ic_education) {
+    warnings.push("Nu ai completat datele IC importante.");
+  }
+  if(!data.final_confirm || !data.confirm_staff) warnings.push("Nu ai bifat confirmările finale.");
+  return warnings;
+}
+
+function generateEvaluatorLink(){
+  const data = collectFormData();
+  const warnings = requiredWarnings(data);
+  if(warnings.length){
+    const ok = confirm("Formularul pare incomplet:\n\n- " + warnings.join("\n- ") + "\n\nVrei să generezi totuși linkul?");
+    if(!ok) return;
+  }
+  const payload = encodePayload({v:1, type:"pd-haos-application", submittedAt:new Date().toISOString(), data});
+  const evaluatorUrl = new URL("evaluator.html", window.location.href);
+  evaluatorUrl.hash = "r=" + payload;
+  document.getElementById("result").classList.remove("hidden");
+  document.getElementById("evaluatorLink").value = evaluatorUrl.toString();
+  document.getElementById("result").scrollIntoView({behavior:"smooth", block:"center"});
+}
+
+function copyLink(){
+  const box = document.getElementById("evaluatorLink");
+  box.select();
+  navigator.clipboard?.writeText(box.value).then(() => alert("Link copiat."), () => {
+    document.execCommand("copy");
+    alert("Link copiat.");
+  });
+}
+
+function saveLocal(){
+  localStorage.setItem("pd_haos_candidate_draft", JSON.stringify(collectFormData()));
+  alert("Formular salvat temporar în acest browser.");
+}
+
+function loadLocal(){
+  const raw = localStorage.getItem("pd_haos_candidate_draft");
+  if(!raw) return alert("Nu există salvare temporară.");
+  const data = JSON.parse(raw);
+  document.querySelectorAll("input, textarea, select").forEach(el => {
+    if(!el.name) return;
+    if(el.type === "checkbox") el.checked = !!data[el.name];
+    else if(el.type === "radio") el.checked = data[el.name] === el.value;
+    else if(data[el.name] !== undefined) el.value = data[el.name];
+  });
+  alert("Salvarea a fost încărcată.");
+}
